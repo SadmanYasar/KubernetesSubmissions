@@ -14,6 +14,38 @@ import (
 	_ "github.com/lib/pq"
 )
 
+// responseWriter wraps http.ResponseWriter to capture the status code
+type responseWriter struct {
+	http.ResponseWriter
+	statusCode int
+}
+
+func newResponseWriter(w http.ResponseWriter) *responseWriter {
+	return &responseWriter{w, http.StatusOK}
+}
+
+func (rw *responseWriter) WriteHeader(code int) {
+	rw.statusCode = code
+	rw.ResponseWriter.WriteHeader(code)
+}
+
+// loggingMiddleware logs every request: method, path, status, duration, remote addr
+func loggingMiddleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		start := time.Now()
+		rw := newResponseWriter(w)
+		next.ServeHTTP(rw, r)
+		duration := time.Since(start)
+		log.Printf("%s %s %d %s %s",
+			r.Method,
+			r.URL.Path,
+			rw.statusCode,
+			duration,
+			r.RemoteAddr,
+		)
+	})
+}
+
 type Todo struct {
 	ID   int    `json:"id"`
 	Text string `json:"text"`
@@ -188,6 +220,7 @@ func createTodo(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if len(text) > 140 {
+		log.Printf("REJECTED todo (too long, %d chars): %s", len(text), text)
 		http.Error(w, "Todo text cannot exceed 140 characters", http.StatusBadRequest)
 		return
 	}
@@ -231,9 +264,10 @@ func main() {
 		port = "8081"
 	}
 
-	http.HandleFunc("/todos", todosHandler)
-	http.HandleFunc("/healthz", healthHandler)
+	mux := http.NewServeMux()
+	mux.HandleFunc("/todos", todosHandler)
+	mux.HandleFunc("/healthz", healthHandler)
 
 	fmt.Printf("Todo-backend service started on port %s\n", port)
-	log.Fatal(http.ListenAndServe(":"+port, nil))
+	log.Fatal(http.ListenAndServe(":"+port, loggingMiddleware(mux)))
 }
