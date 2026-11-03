@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "gke": {
+      "url": "https://container.googleapis.com/mcp",
+      "authProviderType": "google_credentials",
+      "oauth": {
+        "scopes": ["https://www.googleapis.com/auth/cloud-platform"]
+      },
+      "headers": {
+        "X-goog-user-project": "dwk-gke-513220"
+      }
+    }
+  }
+}
