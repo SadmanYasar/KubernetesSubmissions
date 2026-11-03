@@ -145,7 +145,7 @@ func main() {
 
 	http.HandleFunc("/pingpong", pingPongHandler)
 	http.HandleFunc("/pings", pingsHandler)
-	http.HandleFunc("/", rootHandler)
+	http.HandleFunc("/", pingPongHandler)
 
 	log.Printf("Server starting on port %s", port)
 	if err := http.ListenAndServe(":"+port, nil); err != nil {
