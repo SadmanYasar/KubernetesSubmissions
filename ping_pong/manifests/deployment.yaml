@@ -16,7 +16,7 @@ spec:
       containers:
         - name: ping-pong
           image: sadmanyasar17/ping-pong:v1
-          imagePullPolicy: Never
+          imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8080
               name: http
