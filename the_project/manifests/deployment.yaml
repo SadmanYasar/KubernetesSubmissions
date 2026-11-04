@@ -7,6 +7,8 @@ metadata:
     app: the-project
 spec:
   replicas: 1
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: the-project
@@ -21,8 +23,8 @@ spec:
             claimName: project-pvc
       containers:
       - name: the-project
-        image: sadmanyasar17/the_project:latest
-        imagePullPolicy: Never
+        image: PROJECT/IMAGE
+        imagePullPolicy: IfNotPresent
         ports:
         - containerPort: 8080
           name: http
@@ -74,6 +76,8 @@ metadata:
     app: todo-backend
 spec:
   replicas: 1
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: todo-backend
@@ -84,8 +88,8 @@ spec:
     spec:
       containers:
       - name: todo-backend
-        image: todo-backend:2.10
-        imagePullPolicy: Never
+        image: sadmanyasar17/todo-backend:2.10
+        imagePullPolicy: IfNotPresent
         ports:
         - containerPort: 8081
           name: http
