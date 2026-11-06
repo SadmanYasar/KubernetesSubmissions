@@ -1,0 +1,64 @@
+# The Project
+
+## Exercise 3.9: DBaaS vs DIY (Database Comparison)
+
+A comprehensive architectural comparison between using a **Database-as-a-Service (DBaaS)** such as **Google Cloud SQL for PostgreSQL** versus running a **Do-It-Yourself (DIY)** PostgreSQL deployment on **Google Kubernetes Engine (GKE)** using `StatefulSets` and `PersistentVolumeClaims (PVC)`.
+
+---
+
+### Comparison Matrix
+
+| Dimension | Managed DBaaS (Google Cloud SQL) | DIY on Kubernetes (GKE StatefulSet + PVC) |
+| :--- | :--- | :--- |
+| **Initial Setup & Complexity** | **Low:** Single command (`gcloud sql instances create`) or web console form. GCP sets up OS, storage, networking, database engine, and connection pooling proxies automatically. | **Moderate to High:** Requires writing YAML manifests (`StatefulSet`, `Service`, `PersistentVolumeClaim`, `ConfigMap`, `Secret`). Requires proper storage classes (`standard-rwo`), volume claim templates, and `PodDisruptionBudgets`. |
+| **Direct Infrastructure Costs** | **Higher direct bill:** Carries a managed service premium ("convenience tax"). A basic custom instance (`db-custom-1-3840`) costs ~$35–$45/month, and enabling High Availability (HA) doubles compute costs. | **Lower direct infrastructure bill:** Database consumes raw compute and storage from existing GKE worker nodes without managed service surcharge. Persistent disk costs only ~$0.04–$0.08/GB/month. |
+| **Human & Operational Costs** | **Low:** Routine maintenance, minor/major version upgrades, security patches, and hardware failures are fully automated by Google Cloud. | **High:** Requires dedicated SRE / DBA engineering time. The team is fully responsible for security updates, schema migrations, engine upgrades, volume resizing, and troubleshooting split-brain or node crashes. |
+| **Backup & Point-in-Time Recovery (PITR)** | **Built-in & Automated:** Automated daily backups with configurable retention (1–365 days) and transaction logging for PITR down to the exact second. Restoration requires a single click or CLI call (`gcloud sql backups restore`). | **DIY / Complex:** Native Kubernetes PVC snapshots or cron jobs (`pg_dump`) must be custom-built and stored off-cluster (e.g., GCS buckets). Implementing PITR requires deploying advanced operators (such as **CloudNativePG** or **Crunchy Data PGO**) and managing Write-Ahead Logs (WAL) archiving. |
+| **High Availability & Failover** | **Turnkey SLA:** Multi-zone replication with automated health checks and failover (typically < 60 seconds) backed by a 99.95% or 99.99% Cloud SQL SLA. | **Manual / Operator-Dependent:** Plain `StatefulSets` provide pod restart on failure, but **not automatic database replication or failover**. If a node dies, the pod must detach and remount the PVC on a new node (causing downtime). True HA requires multi-pod consensus (Patroni / Raft / CloudNativePG). |
+| **Scalability** | **Vertical:** Sliders to adjust vCPUs and RAM with minimal downtime; automated storage auto-increase. Read replicas can be spun up across regions. | **Configurable:** Pod CPU/memory requests/limits can be edited; storage expanded via PVC resize (`allowVolumeExpansion: true`). Read replicas require manual configuration or database operators. |
+| **Control & Customization** | **Restricted:** Limited root access, locked-down file system, restricted configuration flags, and only approved PostgreSQL extensions allowed. | **Complete:** Full root access to container, ability to run arbitrary extensions (e.g., pgvector, PostGIS, custom plugins), custom kernel parameters, and fine-tuned `postgresql.conf` options. |
+| **Workload Decoupling** | **Independent:** Database lifecycle is isolated from cluster upgrades, node pool recreations, or GKE maintenance windows. | **Coupled:** Database shares node resources with applications. Cluster-level maintenance, upgrades, or node evictions directly impact database availability. |
+
+---
+
+### Detailed Analysis
+
+#### 1. Setup & Initialization Effort
+* **Cloud SQL (DBaaS)**:
+  - Can be provisioned with standard IaC tools (Terraform, Pulumi) or `gcloud`:
+    ```bash
+    gcloud sql instances create my-db --database-version=POSTGRES_16 --tier=db-custom-1-3840 --region=asia-south1
+    ```
+  - Connection from GKE is securely established via the **Cloud SQL Auth Proxy** (either as a sidecar or Operator) using IAM authentication without exposing public IP addresses.
+* **DIY GKE (StatefulSet)**:
+  - Needs a `StatefulSet` with stable network identity (`postgres-0`), headless service (`postgres-svc`), and `volumeClaimTemplates` mounting a GKE persistent disk.
+  - While simple for local development or single-replica homework projects, productionizing requires an Operator (like CloudNativePG) to handle initialization scripts, secrets, and replication topologies.
+
+#### 2. Cost Breakdown (Direct vs. Total Cost of Ownership)
+* **Direct Cost**:
+  - GKE DIY appears cheaper on raw invoices because a small database pod can coexist with other services on an existing `e2-small` or `e2-medium` node.
+  - Cloud SQL charges an hourly rate for dedicated database compute, storage, and automated backups.
+* **Total Cost of Ownership (TCO)**:
+  - When factoring in engineering hours spent configuring backups, monitoring disk capacity, performing failover drills, and upgrading major PostgreSQL versions, Cloud SQL often proves significantly more cost-effective for small-to-medium teams.
+
+#### 3. Backups and Disaster Recovery
+* **Cloud SQL**:
+  - Automatically captures disk snapshots and archives write-ahead logs (WAL).
+  - Point-in-Time Recovery allows rolling back to any specific second within the retention window.
+* **DIY GKE**:
+  - Backups require scheduling a Kubernetes `CronJob` running `pg_dump` and uploading tarballs to Google Cloud Storage (GCS).
+  - Restoring from volume snapshots requires understanding CSI volume snapshot classes and Kubernetes snapshot controllers.
+
+---
+
+### Summary & Recommendations
+
+* **Choose Google Cloud SQL (DBaaS) when**:
+  - Running production applications where high availability, automated point-in-time recovery, and 24/7 reliability are non-negotiable.
+  - The team consists primarily of developers without dedicated DBA/SRE support.
+  - Data safety and maintenance velocity take priority over minimal cloud compute spend.
+
+* **Choose DIY on GKE (StatefulSet + PVC) when**:
+  - Running development, test, staging, or ephemeral branch environments (like the dynamic branch environments in Exercise 3.7).
+  - Running at a massive scale where DBaaS markups become economically prohibitive.
+  - The application requires specialized database extensions, custom binaries, or multi-cloud / on-premise portability that managed cloud offerings do not support.
