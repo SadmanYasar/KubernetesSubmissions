@@ -1,0 +1,63 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: todo-backup-cronjob
+  namespace: project
+spec:
+  schedule: "0 0 * * *"
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      template:
+        metadata:
+          labels:
+            app: todo-backup-cronjob
+        spec:
+          restartPolicy: OnFailure
+          serviceAccountName: backup-sa
+          containers:
+            - name: db-backup
+              image: google/cloud-sdk:alpine
+              command:
+                - /bin/sh
+                - -c
+                - |
+                  set -e
+                  apk add --no-cache postgresql-client
+                  TIMESTAMP=$(date +%Y-%m-%d_%H-%M-%S)
+                  BACKUP_FILE="/tmp/backup-${TIMESTAMP}.sql"
+                  echo "Dumping database ${POSTGRES_DB} from ${POSTGRES_HOST}:${POSTGRES_PORT}..."
+                  PGPASSWORD="${POSTGRES_PASSWORD}" pg_dump -h "${POSTGRES_HOST}" -p "${POSTGRES_PORT}" -U "${POSTGRES_USER}" "${POSTGRES_DB}" > "${BACKUP_FILE}"
+                  echo "Dump finished. Uploading ${BACKUP_FILE} to gs://${BUCKET_NAME}/..."
+                  gcloud storage cp "${BACKUP_FILE}" "gs://${BUCKET_NAME}/"
+                  echo "Backup successfully uploaded to Google Cloud Storage."
+              env:
+                - name: BUCKET_NAME
+                  value: "dwk-todo-backups-513220"
+                - name: POSTGRES_HOST
+                  valueFrom:
+                    configMapKeyRef:
+                      name: project-configmap
+                      key: POSTGRES_HOST
+                - name: POSTGRES_PORT
+                  valueFrom:
+                    configMapKeyRef:
+                      name: project-configmap
+                      key: POSTGRES_PORT
+                - name: POSTGRES_USER
+                  valueFrom:
+                    configMapKeyRef:
+                      name: project-configmap
+                      key: POSTGRES_USER
+                - name: POSTGRES_DB
+                  valueFrom:
+                    configMapKeyRef:
+                      name: project-configmap
+                      key: POSTGRES_DB
+                - name: POSTGRES_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: postgres-secret
+                      key: POSTGRES_PASSWORD
+
