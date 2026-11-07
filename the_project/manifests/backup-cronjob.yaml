@@ -32,6 +32,13 @@ spec:
                   echo "Dump finished. Uploading ${BACKUP_FILE} to gs://${BUCKET_NAME}/..."
                   gcloud storage cp "${BACKUP_FILE}" "gs://${BUCKET_NAME}/"
                   echo "Backup successfully uploaded to Google Cloud Storage."
+              resources:
+                limits:
+                  cpu: "200m"
+                  memory: "256Mi"
+                requests:
+                  cpu: "50m"
+                  memory: "64Mi"
               env:
                 - name: BUCKET_NAME
                   value: "dwk-todo-backups-513220"

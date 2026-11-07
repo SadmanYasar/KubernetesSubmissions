@@ -65,3 +65,10 @@ spec:
                   fi
 
                   echo "Successfully added random Wikipedia todo."
+              resources:
+                limits:
+                  cpu: "50m"
+                  memory: "32Mi"
+                requests:
+                  cpu: "10m"
+                  memory: "16Mi"

@@ -49,11 +49,11 @@ spec:
               key: IMAGE_PATH
         resources:
           limits:
-            memory: "128Mi"
-            cpu: "500m"
-          requests:
+            cpu: "100m"
             memory: "64Mi"
-            cpu: "250m"
+          requests:
+            cpu: "10m"
+            memory: "16Mi"
         livenessProbe:
           httpGet:
             path: /healthz
@@ -126,11 +126,11 @@ spec:
               key: POSTGRES_PASSWORD
         resources:
           limits:
-            memory: "128Mi"
-            cpu: "500m"
-          requests:
+            cpu: "100m"
             memory: "64Mi"
-            cpu: "250m"
+          requests:
+            cpu: "10m"
+            memory: "16Mi"
         livenessProbe:
           httpGet:
             path: /healthz
