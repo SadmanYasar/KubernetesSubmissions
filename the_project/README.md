@@ -62,3 +62,12 @@ A comprehensive architectural comparison between using a **Database-as-a-Service
   - Running development, test, staging, or ephemeral branch environments (like the dynamic branch environments in Exercise 3.7).
   - Running at a massive scale where DBaaS markups become economically prohibitive.
   - The application requires specialized database extensions, custom binaries, or multi-cloud / on-premise portability that managed cloud offerings do not support.
+
+---
+
+## Exercise 3.12: GKE Application Logs
+
+Screenshot of Google Cloud Logs Explorer displaying the application log when a new todo is created in the backend service:
+
+![GKE Application Logs when a new todo is created](logs.png)
+
