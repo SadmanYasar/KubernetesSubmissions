@@ -6,14 +6,19 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"sync"
 	"time"
 
 	_ "github.com/lib/pq"
 )
 
-var db *sql.DB
+var (
+	db     *sql.DB
+	dbMu   sync.RWMutex
+	dbInit bool
+)
 
-func initDB() (*sql.DB, error) {
+func connectDB() {
 	dbHost := os.Getenv("POSTGRES_HOST")
 	if dbHost == "" {
 		dbHost = "postgres-svc"
@@ -40,46 +45,50 @@ func initDB() (*sql.DB, error) {
 
 	log.Printf("Connecting to Postgres database at %s:%s (db=%s)...", dbHost, dbPort, dbName)
 
-	var database *sql.DB
-	var err error
-
-	// Retry loop to wait for postgres to be ready
-	for attempts := 1; attempts <= 30; attempts++ {
-		database, err = sql.Open("postgres", connStr)
+	for {
+		database, err := sql.Open("postgres", connStr)
 		if err == nil {
 			err = database.Ping()
 			if err == nil {
-				log.Println("Connected to Postgres successfully!")
-				break
+				createTableQuery := `
+				CREATE TABLE IF NOT EXISTS pingpong (
+					id INT PRIMARY KEY,
+					counter INT NOT NULL
+				);
+				INSERT INTO pingpong (id, counter)
+				VALUES (1, 0)
+				ON CONFLICT (id) DO NOTHING;
+				`
+				if _, err = database.Exec(createTableQuery); err == nil {
+					dbMu.Lock()
+					db = database
+					dbInit = true
+					dbMu.Unlock()
+					log.Println("Connected and initialized Postgres successfully!")
+					return
+				}
 			}
 		}
-		log.Printf("Waiting for database connection (attempt %d/30): %v", attempts, err)
+		log.Printf("Waiting for database connection: %v", err)
 		time.Sleep(2 * time.Second)
 	}
+}
 
-	if err != nil {
-		return nil, fmt.Errorf("failed to connect to database: %w", err)
+func isDBReady() bool {
+	dbMu.RLock()
+	defer dbMu.RUnlock()
+	if !dbInit || db == nil {
+		return false
 	}
-
-	createTableQuery := `
-	CREATE TABLE IF NOT EXISTS pingpong (
-		id INT PRIMARY KEY,
-		counter INT NOT NULL
-	);
-	INSERT INTO pingpong (id, counter)
-	VALUES (1, 0)
-	ON CONFLICT (id) DO NOTHING;
-	`
-	_, err = database.Exec(createTableQuery)
-	if err != nil {
-		return nil, fmt.Errorf("failed to initialize table: %w", err)
-	}
-
-	log.Println("Database table pingpong initialized.")
-	return database, nil
+	return db.Ping() == nil
 }
 
 func getCounter() (int, error) {
+	dbMu.RLock()
+	defer dbMu.RUnlock()
+	if db == nil {
+		return 0, fmt.Errorf("database not connected")
+	}
 	var count int
 	err := db.QueryRow("SELECT counter FROM pingpong WHERE id = 1").Scan(&count)
 	if err != nil {
@@ -89,9 +98,12 @@ func getCounter() (int, error) {
 }
 
 func incrementCounter() (int, error) {
+	dbMu.RLock()
+	defer dbMu.RUnlock()
+	if db == nil {
+		return 0, fmt.Errorf("database not connected")
+	}
 	var newCount int
-	// We increment the counter in the DB and return the value prior to increment (or current count)
-	// Notice exercise: first visit -> pong 0, counter becomes 1.
 	err := db.QueryRow(`
 		UPDATE pingpong
 		SET counter = counter + 1
@@ -102,6 +114,15 @@ func incrementCounter() (int, error) {
 		return 0, err
 	}
 	return newCount, nil
+}
+
+func healthzHandler(w http.ResponseWriter, r *http.Request) {
+	if isDBReady() {
+		w.WriteHeader(http.StatusOK)
+		fmt.Fprintln(w, "OK")
+	} else {
+		http.Error(w, "Database not ready", http.StatusServiceUnavailable)
+	}
 }
 
 func pingPongHandler(w http.ResponseWriter, r *http.Request) {
@@ -126,23 +147,15 @@ func pingsHandler(w http.ResponseWriter, r *http.Request) {
 	fmt.Fprintf(w, "%d", count)
 }
 
-func rootHandler(w http.ResponseWriter, r *http.Request) {
-	w.WriteHeader(http.StatusOK)
-}
-
 func main() {
-	var err error
-	db, err = initDB()
-	if err != nil {
-		log.Fatalf("Fatal: could not initialize database: %v", err)
-	}
-	defer db.Close()
+	go connectDB()
 
 	port := os.Getenv("PORT")
 	if port == "" {
 		port = "8080"
 	}
 
+	http.HandleFunc("/healthz", healthzHandler)
 	http.HandleFunc("/pingpong", pingPongHandler)
 	http.HandleFunc("/pings", pingsHandler)
 	http.HandleFunc("/", pingPongHandler)

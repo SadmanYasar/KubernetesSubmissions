@@ -15,7 +15,7 @@ spec:
     spec:
       containers:
         - name: ping-pong
-          image: sadmanyasar17/ping-pong:v2
+          image: sadmanyasar17/ping-pong:v3
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8080
@@ -40,5 +40,11 @@ spec:
             requests:
               memory: "64Mi"
               cpu: "250m"
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 5
 
 

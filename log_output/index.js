@@ -23,6 +23,23 @@ async function getPongs() {
 }
 
 const server = http.createServer(async (req, res) => {
+  if (req.url === '/healthz') {
+    try {
+      const pingRes = await fetch(pingPongUrl);
+      if (pingRes.ok) {
+        res.writeHead(200, { 'Content-Type': 'text/plain' });
+        res.end('OK\n');
+      } else {
+        res.writeHead(500, { 'Content-Type': 'text/plain' });
+        res.end(`Ping-pong not ready (status ${pingRes.status})\n`);
+      }
+    } catch (err) {
+      res.writeHead(500, { 'Content-Type': 'text/plain' });
+      res.end(`Ping-pong unreachable: ${err.message}\n`);
+    }
+    return;
+  }
+
   if (req.url === '/') {
     if (!fs.existsSync(logFile)) {
       res.writeHead(200, { 'Content-Type': 'text/plain' });

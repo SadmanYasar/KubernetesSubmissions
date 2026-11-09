@@ -37,7 +37,7 @@ spec:
             - name: shared-logs
               mountPath: /usr/src/app/shared
         - name: reader
-          image: sadmanyasar17/log-output-reader:v1
+          image: sadmanyasar17/log-output-reader:v2
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 3000
@@ -59,6 +59,12 @@ spec:
             limits:
               memory: "64Mi"
               cpu: "100m"
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 3000
+            initialDelaySeconds: 5
+            periodSeconds: 5
           volumeMounts:
             - name: shared-logs
               mountPath: /usr/src/app/shared
