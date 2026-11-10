@@ -185,6 +185,21 @@ func handler(w http.ResponseWriter, r *http.Request) {
 		.todo-btn:hover {
 			background-color: #0056b3;
 		}
+		.break-btn {
+			background-color: #dc3545;
+			color: white;
+			border: none;
+			padding: 8px 16px;
+			border-radius: 6px;
+			cursor: pointer;
+			font-size: 13px;
+			font-weight: 600;
+			margin-top: 15px;
+			transition: background-color 0.2s;
+		}
+		.break-btn:hover {
+			background-color: #bd2130;
+		}
 		.char-counter {
 			font-size: 12px;
 			color: #888;
@@ -236,6 +251,10 @@ func handler(w http.ResponseWriter, r *http.Request) {
 			<ul id="todoList">
 				<li class="empty-msg">Loading todos...</li>
 			</ul>
+			<div style="margin-top: 20px; border-top: 1px solid #eee; padding-top: 15px;">
+				<button id="breakBtn" class="break-btn" type="button">Break Application (Fail Probes)</button>
+				<p id="breakStatus" style="font-size: 12px; color: #666; margin: 8px 0 0;"></p>
+			</div>
 		</div>
 	</div>
 
@@ -309,6 +328,21 @@ func handler(w http.ResponseWriter, r *http.Request) {
 
 		// Initial fetch
 		fetchTodos();
+
+		const breakBtn = document.getElementById('breakBtn');
+		const breakStatus = document.getElementById('breakStatus');
+		breakBtn.addEventListener('click', async () => {
+			if (!confirm('Are you sure you want to break the app? This will fail healthz probes and trigger Kubernetes to restart the pod.')) return;
+			try {
+				const res = await fetch('/break', { method: 'POST' });
+				const text = await res.text();
+				breakStatus.textContent = '💥 App broken! Kubernetes probes will now fail and restart the pod shortly.';
+				breakStatus.style.color = '#dc3545';
+				breakBtn.disabled = true;
+			} catch (err) {
+				breakStatus.textContent = 'Error triggering break endpoint.';
+			}
+		});
 	</script>
 </body>
 </html>`

@@ -51,7 +51,10 @@ type Todo struct {
 	Text string `json:"text"`
 }
 
-var db *sql.DB
+var (
+	db       *sql.DB
+	isBroken bool
+)
 
 func initDB() (*sql.DB, error) {
 	dbHost := os.Getenv("POSTGRES_HOST")
@@ -241,14 +244,30 @@ func createTodo(w http.ResponseWriter, r *http.Request) {
 }
 
 func healthHandler(w http.ResponseWriter, r *http.Request) {
-	if db != nil {
-		if err := db.Ping(); err != nil {
-			http.Error(w, "Database unavailable", http.StatusServiceUnavailable)
-			return
-		}
+	if isBroken {
+		http.Error(w, "Service broken by user", http.StatusInternalServerError)
+		return
+	}
+	if db == nil {
+		http.Error(w, "Database not connected", http.StatusServiceUnavailable)
+		return
+	}
+	if err := db.Ping(); err != nil {
+		http.Error(w, "Database unavailable", http.StatusServiceUnavailable)
+		return
 	}
 	w.WriteHeader(http.StatusOK)
 	w.Write([]byte("OK"))
+}
+
+func breakHandler(w http.ResponseWriter, r *http.Request) {
+	if enableCORS(w, r) {
+		return
+	}
+	isBroken = true
+	log.Println("App manually broken! /healthz will now fail with 500.")
+	w.WriteHeader(http.StatusOK)
+	w.Write([]byte("App is now broken. Probes will fail and Kubernetes will restart the pod."))
 }
 
 func main() {
@@ -267,6 +286,7 @@ func main() {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/todos", todosHandler)
 	mux.HandleFunc("/healthz", healthHandler)
+	mux.HandleFunc("/break", breakHandler)
 
 	fmt.Printf("Todo-backend service started on port %s\n", port)
 	log.Fatal(http.ListenAndServe(":"+port, loggingMiddleware(mux)))
