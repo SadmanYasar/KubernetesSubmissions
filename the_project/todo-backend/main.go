@@ -49,6 +49,7 @@ func loggingMiddleware(next http.Handler) http.Handler {
 type Todo struct {
 	ID   int    `json:"id"`
 	Text string `json:"text"`
+	Done bool   `json:"done"`
 }
 
 var (
@@ -107,8 +108,10 @@ func initDB() (*sql.DB, error) {
 	createTableQuery := `
 	CREATE TABLE IF NOT EXISTS todos (
 		id SERIAL PRIMARY KEY,
-		text VARCHAR(140) NOT NULL
+		text VARCHAR(140) NOT NULL,
+		done BOOLEAN DEFAULT FALSE
 	);
+	ALTER TABLE todos ADD COLUMN IF NOT EXISTS done BOOLEAN DEFAULT FALSE;
 	`
 	_, err = database.Exec(createTableQuery)
 	if err != nil {
@@ -135,7 +138,7 @@ func initDB() (*sql.DB, error) {
 
 func enableCORS(w http.ResponseWriter, r *http.Request) bool {
 	w.Header().Set("Access-Control-Allow-Origin", "*")
-	w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+	w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, OPTIONS")
 	w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
 
 	if r.Method == http.MethodOptions {
@@ -150,6 +153,18 @@ func todosHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Handle /todos/<id> for PUT
+	path := strings.TrimPrefix(r.URL.Path, "/todos")
+	path = strings.TrimPrefix(path, "/")
+	if path != "" {
+		if r.Method == http.MethodPut {
+			updateTodo(w, r, path)
+			return
+		}
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
 	switch r.Method {
 	case http.MethodGet:
 		getTodos(w, r)
@@ -160,8 +175,51 @@ func todosHandler(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+type UpdateTodoRequest struct {
+	Done *bool `json:"done"`
+}
+
+func updateTodo(w http.ResponseWriter, r *http.Request, idStr string) {
+	var id int
+	if _, err := fmt.Sscanf(idStr, "%d", &id); err != nil {
+		http.Error(w, "Invalid todo ID", http.StatusBadRequest)
+		return
+	}
+
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		http.Error(w, "Failed to read request body", http.StatusBadRequest)
+		return
+	}
+	defer r.Body.Close()
+
+	var doneVal bool = true // Default to true if not specified in body
+	if len(body) > 0 {
+		var req UpdateTodoRequest
+		if err := json.Unmarshal(body, &req); err == nil && req.Done != nil {
+			doneVal = *req.Done
+		}
+	}
+
+	var updated Todo
+	err = db.QueryRow("UPDATE todos SET done = $1 WHERE id = $2 RETURNING id, text, done", doneVal, id).Scan(&updated.ID, &updated.Text, &updated.Done)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			http.Error(w, "Todo not found", http.StatusNotFound)
+			return
+		}
+		log.Printf("Failed to update todo %d: %v", id, err)
+		http.Error(w, "Failed to update todo", http.StatusInternalServerError)
+		return
+	}
+
+	log.Printf("Updated todo [ID: %d] done=%v", updated.ID, updated.Done)
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(updated)
+}
+
 func getTodos(w http.ResponseWriter, r *http.Request) {
-	rows, err := db.Query("SELECT id, text FROM todos ORDER BY id ASC")
+	rows, err := db.Query("SELECT id, text, done FROM todos ORDER BY id ASC")
 	if err != nil {
 		log.Printf("Failed to query todos: %v", err)
 		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
@@ -172,7 +230,7 @@ func getTodos(w http.ResponseWriter, r *http.Request) {
 	var result []Todo
 	for rows.Next() {
 		var t Todo
-		if err := rows.Scan(&t.ID, &t.Text); err != nil {
+		if err := rows.Scan(&t.ID, &t.Text, &t.Done); err != nil {
 			log.Printf("Failed to scan todo row: %v", err)
 			continue
 		}
@@ -229,7 +287,7 @@ func createTodo(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var newTodo Todo
-	err = db.QueryRow("INSERT INTO todos (text) VALUES ($1) RETURNING id, text", text).Scan(&newTodo.ID, &newTodo.Text)
+	err = db.QueryRow("INSERT INTO todos (text, done) VALUES ($1, FALSE) RETURNING id, text, done", text).Scan(&newTodo.ID, &newTodo.Text, &newTodo.Done)
 	if err != nil {
 		log.Printf("Failed to insert todo: %v", err)
 		http.Error(w, "Failed to save todo to database", http.StatusInternalServerError)
@@ -285,6 +343,7 @@ func main() {
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("/todos", todosHandler)
+	mux.HandleFunc("/todos/", todosHandler)
 	mux.HandleFunc("/healthz", healthHandler)
 	mux.HandleFunc("/break", breakHandler)
 

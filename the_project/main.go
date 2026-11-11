@@ -213,19 +213,50 @@ func handler(w http.ResponseWriter, r *http.Request) {
 		}
 		li {
 			background: #f8f9fa;
-			padding: 12px 16px;
+			padding: 10px 14px;
 			border: 1px solid #e9ecef;
 			border-radius: 6px;
 			margin-bottom: 8px;
 			font-size: 14px;
 			display: flex;
 			align-items: center;
+			justify-content: space-between;
 			word-break: break-word;
+			transition: all 0.2s;
 		}
-		li::before {
+		li.done {
+			background: #e9ecef;
+			color: #888;
+			text-decoration: line-through;
+		}
+		.todo-content {
+			display: flex;
+			align-items: center;
+			flex-grow: 1;
+			margin-right: 10px;
+		}
+		.todo-content::before {
 			content: "📌";
 			margin-right: 10px;
 			font-size: 14px;
+		}
+		li.done .todo-content::before {
+			content: "✅";
+		}
+		.mark-done-btn {
+			background-color: #28a745;
+			color: white;
+			border: none;
+			padding: 6px 12px;
+			border-radius: 4px;
+			cursor: pointer;
+			font-size: 12px;
+			font-weight: 600;
+			white-space: nowrap;
+			transition: background-color 0.2s;
+		}
+		.mark-done-btn:hover {
+			background-color: #218838;
 		}
 		.empty-msg {
 			color: #888;
@@ -288,7 +319,43 @@ func handler(w http.ResponseWriter, r *http.Request) {
 			todoList.innerHTML = '';
 			todos.forEach(item => {
 				const li = document.createElement('li');
-				li.textContent = typeof item === 'object' && item.text ? item.text : item;
+				const isObj = typeof item === 'object' && item !== null;
+				const text = isObj && item.text ? item.text : item;
+				const isDone = isObj && !!item.done;
+				const id = isObj ? item.id : null;
+
+				if (isDone) {
+					li.classList.add('done');
+				}
+
+				const contentSpan = document.createElement('span');
+				contentSpan.className = 'todo-content';
+				contentSpan.textContent = text;
+				li.appendChild(contentSpan);
+
+				if (!isDone && id) {
+					const doneBtn = document.createElement('button');
+					doneBtn.className = 'mark-done-btn';
+					doneBtn.textContent = 'Mark Done';
+					doneBtn.onclick = async () => {
+						try {
+							const res = await fetch('/todos/' + id, {
+								method: 'PUT',
+								headers: { 'Content-Type': 'application/json' },
+								body: JSON.stringify({ done: true })
+							});
+							if (res.ok) {
+								await fetchTodos();
+							} else {
+								alert('Failed to update todo');
+							}
+						} catch (e) {
+							console.error('Error marking done:', e);
+						}
+					};
+					li.appendChild(doneBtn);
+				}
+
 				todoList.appendChild(li);
 			});
 		}
