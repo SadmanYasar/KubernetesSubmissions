@@ -79,3 +79,28 @@ Screenshot of Google Cloud Logs Explorer displaying the application log when a n
 
 ![GKE Application Logs when a new todo is created](logs.png)
 
+---
+
+## Exercise 4.3: Prometheus Query
+
+### Commands Used:
+1. Start Prometheus with Helm:
+   ```bash
+   helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
+   helm repo update
+   helm install prom prometheus-community/prometheus -n prometheus --create-namespace
+   ```
+2. Port-forward to access the Prometheus GUI on port 9090:
+   ```bash
+   kubectl port-forward svc/prom-prometheus-server -n prometheus 9090:80
+   ```
+3. Query executed in the Prometheus UI to show the number of pods created by StatefulSets:
+   ```promql
+   count(kube_pod_info{created_by_kind="StatefulSet"})
+   ```
+   *(or equivalently: `sum(kube_pod_info{created_by_kind="StatefulSet"})`)*
+
+### Query Result Screenshot:
+![Prometheus Query Result](prometheus-query.png)
+
+
