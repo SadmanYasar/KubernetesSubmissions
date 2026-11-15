@@ -113,5 +113,9 @@ Screenshot of Google Cloud Logs Explorer displaying the application log when a n
 - **Broadcaster (Rust)**: Built using `async-nats`, `tokio`, `reqwest`, and `serde`. Subscribes to subject `todos` using queue group `broadcaster-group` and forwards notifications via HTTP POST to Slack.
 - **Queue Group Load Balancing**: Scaled to **6 replicas** (`replicas: 6`). Because NATS queue groups distribute messages to exactly one subscriber in the group, each todo event is delivered and posted to Slack exactly once without duplicates.
 
+### Slack Notifications
+![Slack Todo Notifications](slack-notification.png)
+
+
 
 
