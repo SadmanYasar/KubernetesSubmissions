@@ -103,4 +103,15 @@ Screenshot of Google Cloud Logs Explorer displaying the application log when a n
 ### Query Result Screenshot:
 ![Prometheus Query Result](prometheus-query.png)
 
+---
+
+## Exercise 4.6: NATS Messaging & Rust Broadcaster
+
+### Architecture
+- **NATS Server**: Installed in namespace `nats` via official Helm chart (`nats/nats`). Available internally at `nats://my-nats.nats.svc.cluster.local:4222`.
+- **Todo Backend (Go)**: Publishes JSON events to NATS subject `todos` on creation (`POST /todos`) and completion (`PUT /todos/<id>`).
+- **Broadcaster (Rust)**: Built using `async-nats`, `tokio`, `reqwest`, and `serde`. Subscribes to subject `todos` using queue group `broadcaster-group` and forwards notifications via HTTP POST to Slack.
+- **Queue Group Load Balancing**: Scaled to **6 replicas** (`replicas: 6`). Because NATS queue groups distribute messages to exactly one subscriber in the group, each todo event is delivered and posted to Slack exactly once without duplicates.
+
+
 

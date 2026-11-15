@@ -12,6 +12,7 @@ import (
 	"time"
 
 	_ "github.com/lib/pq"
+	"github.com/nats-io/nats.go"
 )
 
 // responseWriter wraps http.ResponseWriter to capture the status code
@@ -54,8 +55,37 @@ type Todo struct {
 
 var (
 	db       *sql.DB
+	nc       *nats.Conn
 	isBroken bool
 )
+
+type TodoEvent struct {
+	Event string `json:"event"`
+	ID    int    `json:"id"`
+	Text  string `json:"text"`
+	Done  bool   `json:"done"`
+}
+
+func publishTodoEvent(event string, todo Todo) {
+	if nc == nil {
+		return
+	}
+	payload, err := json.Marshal(TodoEvent{
+		Event: event,
+		ID:    todo.ID,
+		Text:  todo.Text,
+		Done:  todo.Done,
+	})
+	if err != nil {
+		log.Printf("Failed to marshal todo event: %v", err)
+		return
+	}
+	if err := nc.Publish("todos", payload); err != nil {
+		log.Printf("Failed to publish to NATS 'todos': %v", err)
+	} else {
+		log.Printf("Published to NATS 'todos': %s", string(payload))
+	}
+}
 
 func initDB() (*sql.DB, error) {
 	dbHost := os.Getenv("POSTGRES_HOST")
@@ -214,6 +244,8 @@ func updateTodo(w http.ResponseWriter, r *http.Request, idStr string) {
 	}
 
 	log.Printf("Updated todo [ID: %d] done=%v", updated.ID, updated.Done)
+	publishTodoEvent("updated", updated)
+
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(updated)
 }
@@ -295,6 +327,7 @@ func createTodo(w http.ResponseWriter, r *http.Request) {
 	}
 
 	log.Printf("Created new todo in database: [ID: %d] %s", newTodo.ID, newTodo.Text)
+	publishTodoEvent("created", newTodo)
 
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusCreated)
@@ -335,6 +368,19 @@ func main() {
 		log.Fatalf("Fatal: could not initialize database: %v", err)
 	}
 	defer db.Close()
+
+	natsURL := os.Getenv("NATS_URL")
+	if natsURL == "" {
+		natsURL = "nats://my-nats.nats.svc.cluster.local:4222"
+	}
+	log.Printf("Connecting to NATS at %s...", natsURL)
+	nc, err = nats.Connect(natsURL)
+	if err != nil {
+		log.Printf("Warning: could not connect to NATS (%v). Todo events will not be published.", err)
+	} else {
+		defer nc.Close()
+		log.Println("Connected to NATS successfully!")
+	}
 
 	port := os.Getenv("PORT")
 	if port == "" {

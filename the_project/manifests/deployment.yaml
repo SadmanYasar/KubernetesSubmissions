@@ -88,12 +88,14 @@ spec:
     spec:
       containers:
       - name: todo-backend
-        image: sadmanyasar17/todo-backend:2.12
+        image: sadmanyasar17/todo-backend:2.13
         imagePullPolicy: IfNotPresent
         ports:
         - containerPort: 8081
           name: http
         env:
+        - name: NATS_URL
+          value: "nats://my-nats.nats.svc.cluster.local:4222"
         - name: PORT
           valueFrom:
             configMapKeyRef:
