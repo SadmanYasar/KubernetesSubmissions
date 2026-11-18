@@ -21,4 +21,4 @@ resources:
 images:
 - name: PROJECT/IMAGE
   newName: asia-south1-docker.pkg.dev/dwk-gke-513220/my-artifact/the-project
-  newTag: main-e2b779621206a2bde8a3faa436c86578fbd14c16
+  newTag: main-2c951cc6dabad49b09e6ca8551a5f51da478f3d5
