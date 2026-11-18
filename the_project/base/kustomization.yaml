@@ -12,8 +12,3 @@ resources:
   - ingress.yaml
   - cronjob.yaml
   - broadcaster-deployment.yaml
-
-images:
-  - name: PROJECT/IMAGE
-    newName: asia-south1-docker.pkg.dev/dwk-gke-513220/my-artifact/the-project
-    newTag: main-2c951cc6dabad49b09e6ca8551a5f51da478f3d5
