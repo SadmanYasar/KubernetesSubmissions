@@ -1,0 +1,9 @@
+project_id             = "<YOUR_GCP_PROJECT_ID>"
+region                 = "asia-south1"
+zone                   = "asia-south1-a"
+cluster_name           = "dwk-cluster"
+node_count             = 0 # Set to 4 to scale up, 0 to scale down
+machine_type           = "e2-small"
+disk_size_gb           = 32
+backup_bucket_name     = "<YOUR_BACKUP_BUCKET_NAME>"
+artifact_repository_id = "my-artifact"
