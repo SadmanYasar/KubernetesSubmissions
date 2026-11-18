@@ -116,6 +116,18 @@ Screenshot of Google Cloud Logs Explorer displaying the application log when a n
 ### Slack Notifications
 ![Slack Todo Notifications](slack-notification.png)
 
+---
+
+## Exercise 4.8: The Project, Step 24 (GitOps with ArgoCD)
+
+The application has been transitioned from push-based continuous deployment (`kubectl apply` from CI) to pull-based GitOps managed by **ArgoCD**.
+
+### Architecture:
+1. **Source of Truth**: All Kubernetes manifests for the application are organized with Kustomize under [`the_project/`](.) and [`the_project/manifests/`](manifests/).
+2. **CI Pipeline**: [`.github/workflows/main.yaml`](../.github/workflows/main.yaml) triggers on code changes to `the_project/**`. It authenticates with Google Cloud via Workload Identity Federation, builds the frontend container, pushes it to Google Artifact Registry (`asia-south1-docker.pkg.dev`), and executes `kustomize edit set image` to update `the_project/kustomization.yaml` with the release SHA tag before committing back to `main`.
+3. **CD Reconciliation Loop**: ArgoCD runs inside the GKE cluster and tracks the `the_project` directory on the `main` branch. When a new commit lands, ArgoCD detects the change, compares desired state in Git against live cluster state, and automatically synchronizes the rollout in the `project` namespace without any external cluster access needed.
+
+
 
 
 

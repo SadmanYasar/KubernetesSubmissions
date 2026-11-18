@@ -41,6 +41,17 @@ resource "google_container_node_pool" "default_pool" {
   cluster    = google_container_cluster.primary.name
   node_count = var.node_count
 
+  autoscaling {
+    min_node_count = 3
+    max_node_count = 6
+  }
+
+  lifecycle {
+    ignore_changes = [
+      node_count
+    ]
+  }
+
   node_config {
     machine_type = var.machine_type
     disk_size_gb = var.disk_size_gb

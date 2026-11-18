@@ -1,3 +1,4 @@
+// GitOps enabled via ArgoCD - Exercise 4.8
 package main
 
 import (
