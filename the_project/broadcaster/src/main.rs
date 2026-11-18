@@ -19,10 +19,16 @@ struct SlackMessage {
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let nats_url = env::var("NATS_URL").unwrap_or_else(|_| "nats://my-nats.nats.svc.cluster.local:4222".to_string());
-    let slack_webhook_url = env::var("SLACK_WEBHOOK_URL").expect("SLACK_WEBHOOK_URL environment variable must be set");
+    let slack_webhook_url = env::var("SLACK_WEBHOOK_URL").unwrap_or_default();
+    let forward_enabled = env::var("FORWARD_ENABLED").unwrap_or_else(|_| "true".to_string()) == "true" && !slack_webhook_url.is_empty();
 
     println!("Broadcaster service starting...");
     println!("Connecting to NATS at {}...", nats_url);
+    if forward_enabled {
+        println!("Forwarding enabled to external Slack webhook.");
+    } else {
+        println!("Forwarding disabled - operating in logging-only mode.");
+    }
 
     let client = async_nats::connect(&nats_url).await?;
     println!("Connected to NATS successfully!");
@@ -39,6 +45,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     while let Some(msg) = subscriber.next().await {
         let payload_str = String::from_utf8_lossy(&msg.payload);
         println!("Received message on subject '{}': {}", msg.subject, payload_str);
+
+        if !forward_enabled {
+            println!("Logging only: event not forwarded to external service.");
+            continue;
+        }
 
         match serde_json::from_slice::<TodoEvent>(&msg.payload) {
             Ok(event) => {

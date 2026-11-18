@@ -1,0 +1,70 @@
+name: Deploy The Project to Staging
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'the_project/**'
+      - '!the_project/overlays/**'
+      - '!the_project/*.md'
+      - '!the_project/*.png'
+
+permissions:
+  contents: write
+  id-token: write
+
+env:
+  PROJECT_ID: ${{ secrets.GKE_PROJECT }}
+  REGISTRY: asia-south1-docker.pkg.dev
+  REPOSITORY: my-artifact
+  IMAGE: the-project
+
+jobs:
+  build-publish-staging:
+    name: Build, Publish and Deploy to Staging
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.SERVICE_ACCOUNT }}
+
+      - name: Set up Cloud SDK
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: Configure Docker for Artifact Registry
+        run: gcloud --quiet auth configure-docker $REGISTRY
+
+      - name: Form the image name
+        run: echo "IMAGE_TAG=$REGISTRY/$PROJECT_ID/$REPOSITORY/$IMAGE:staging-$GITHUB_SHA" >> $GITHUB_ENV
+
+      - name: Build and Publish Project App
+        working-directory: the_project
+        run: |
+          docker build --tag $IMAGE_TAG .
+          docker push $IMAGE_TAG
+
+      - name: Build and Publish Broadcaster
+        working-directory: the_project/broadcaster
+        run: |
+          docker build --tag $REGISTRY/$PROJECT_ID/$REPOSITORY/broadcaster:2.0 .
+          docker push $REGISTRY/$PROJECT_ID/$REPOSITORY/broadcaster:2.0
+
+      - name: Set up Kustomize
+        uses: imranismail/setup-kustomize@v3
+
+      - name: Update staging kustomization.yaml
+        working-directory: the_project/overlays/staging
+        run: |-
+          kustomize edit set image PROJECT/IMAGE=$IMAGE_TAG
+
+      - name: Commit updated staging kustomization.yaml to GitHub
+        uses: EndBug/add-and-commit@v9
+        with:
+          add: 'the_project/overlays/staging/kustomization.yaml'
+          message: 'chore(gitops): deploy the-project to staging ${{ github.sha }}'

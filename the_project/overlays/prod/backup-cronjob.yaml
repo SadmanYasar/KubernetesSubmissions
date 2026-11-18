@@ -2,7 +2,6 @@ apiVersion: batch/v1
 kind: CronJob
 metadata:
   name: todo-backup-cronjob
-  namespace: project
 spec:
   schedule: "0 0 * * *"
   successfulJobsHistoryLimit: 3
@@ -57,14 +56,13 @@ spec:
                     configMapKeyRef:
                       name: project-configmap
                       key: POSTGRES_USER
-                - name: POSTGRES_DB
-                  valueFrom:
-                    configMapKeyRef:
-                      name: project-configmap
-                      key: POSTGRES_DB
                 - name: POSTGRES_PASSWORD
                   valueFrom:
                     secretKeyRef:
                       name: postgres-secret
                       key: POSTGRES_PASSWORD
-
+                - name: POSTGRES_DB
+                  valueFrom:
+                    configMapKeyRef:
+                      name: project-configmap
+                      key: POSTGRES_DB

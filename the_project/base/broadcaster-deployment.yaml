@@ -2,7 +2,6 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: broadcaster-dep
-  namespace: project
   labels:
     app: broadcaster
 spec:
@@ -17,16 +16,19 @@ spec:
     spec:
       containers:
         - name: broadcaster
-          image: sadmanyasar17/broadcaster:1.0
+          image: asia-south1-docker.pkg.dev/dwk-gke-513220/my-artifact/broadcaster:2.0
           imagePullPolicy: IfNotPresent
           env:
             - name: NATS_URL
               value: "nats://my-nats.nats.svc.cluster.local:4222"
+            - name: FORWARD_ENABLED
+              value: "true"
             - name: SLACK_WEBHOOK_URL
               valueFrom:
                 secretKeyRef:
                   name: broadcaster-secret
                   key: SLACK_WEBHOOK_URL
+                  optional: true
           resources:
             limits:
               cpu: "100m"

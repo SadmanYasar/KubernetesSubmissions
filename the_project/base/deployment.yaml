@@ -2,7 +2,6 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: the-project
-  namespace: project
   labels:
     app: the-project
 spec:
@@ -71,7 +70,6 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: todo-backend
-  namespace: project
   labels:
     app: todo-backend
 spec:
@@ -116,16 +114,16 @@ spec:
             configMapKeyRef:
               name: project-configmap
               key: POSTGRES_USER
-        - name: POSTGRES_DB
-          valueFrom:
-            configMapKeyRef:
-              name: project-configmap
-              key: POSTGRES_DB
         - name: POSTGRES_PASSWORD
           valueFrom:
             secretKeyRef:
               name: postgres-secret
               key: POSTGRES_PASSWORD
+        - name: POSTGRES_DB
+          valueFrom:
+            configMapKeyRef:
+              name: project-configmap
+              key: POSTGRES_DB
         resources:
           limits:
             cpu: "100m"

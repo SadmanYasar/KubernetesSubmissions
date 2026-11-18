@@ -2,7 +2,6 @@ apiVersion: batch/v1
 kind: CronJob
 metadata:
   name: random-todo-cronjob
-  namespace: project
 spec:
   schedule: "0 * * * *"
   successfulJobsHistoryLimit: 3

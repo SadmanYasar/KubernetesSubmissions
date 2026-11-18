@@ -127,6 +127,41 @@ The application has been transitioned from push-based continuous deployment (`ku
 2. **CI Pipeline**: [`.github/workflows/main.yaml`](../.github/workflows/main.yaml) triggers on code changes to `the_project/**`. It authenticates with Google Cloud via Workload Identity Federation, builds the frontend container, pushes it to Google Artifact Registry (`asia-south1-docker.pkg.dev`), and executes `kustomize edit set image` to update `the_project/kustomization.yaml` with the release SHA tag before committing back to `main`.
 3. **CD Reconciliation Loop**: ArgoCD runs inside the GKE cluster and tracks the `the_project` directory on the `main` branch. When a new commit lands, ArgoCD detects the change, compares desired state in Git against live cluster state, and automatically synchronizes the rollout in the `project` namespace without any external cluster access needed.
 
+---
+
+## Exercise 4.9: The Project, Step 25 (Multi-Environment GitOps)
+
+The application setup is extended to support two isolated environments: **staging** and **production**, configured entirely via Kustomize overlays and declarative ArgoCD applications.
+
+### 1. Environment Isolation & Namespaces
+- **Staging** runs in namespace `staging`.
+- **Production** runs in namespace `production`.
+- Declarative ArgoCD Applications are defined in [`the_project/argocd/applications.yaml`](argocd/applications.yaml):
+  - `the-project-staging`: Targets path `the_project/overlays/staging` in namespace `staging`.
+  - `the-project-production`: Targets path `the_project/overlays/prod` in namespace `production`.
+
+### 2. Kustomize Architecture
+- **`base/`**: Contains shared infrastructure definitions (Go Frontend, Todo Backend, PostgreSQL StatefulSet & Service, NATS configuration, persistent volume claims, ConfigMaps, and random todo CronJob).
+- **`overlays/staging/`**:
+  - Sets `namespace: staging`.
+  - **Logging-Only Broadcaster**: Patches `broadcaster-dep` with `FORWARD_ENABLED: "false"` so incoming NATS events are logged to stdout without forwarding to external webhooks (Slack).
+  - **No Database Backup**: Excludes the GCS database backup CronJob.
+- **`overlays/prod/`**:
+  - Sets `namespace: production`.
+  - **Active Forwarding Broadcaster**: Uses production secrets (`broadcaster-secret`) to forward events to Slack.
+  - **Active Database Backups**: Includes `backup-serviceaccount.yaml` and `backup-cronjob.yaml` to upload daily SQL dumps to Google Cloud Storage.
+
+### 3. Automated CI/CD Pipelines
+- **Push to `main`** (`.github/workflows/the-project-staging.yaml`):
+  - Builds and publishes image `the-project:staging-$GITHUB_SHA`.
+  - Updates `the_project/overlays/staging/kustomization.yaml`.
+  - Commits to `main` -> ArgoCD automatically synchronizes `staging`.
+- **Push to Git Tag** (`.github/workflows/the-project-production.yaml`):
+  - Builds and publishes image `the-project:$TAG`.
+  - Updates `the_project/overlays/prod/kustomization.yaml`.
+  - Commits to `main` -> ArgoCD automatically synchronizes `production`.
+
+
 
 
 

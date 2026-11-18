@@ -1,4 +1,4 @@
-// GitOps enabled via ArgoCD - Exercise 4.8
+// Multi-environment GitOps (Staging & Production) - Exercise 4.9
 package main
 
 import (

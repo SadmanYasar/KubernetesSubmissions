@@ -11,9 +11,15 @@ resource "google_storage_bucket_iam_member" "backup_writer" {
   member = "serviceAccount:${google_service_account.storage_sa.email}"
 }
 
-# Bind GKE Service Account (project/backup-sa) to GCP Service Account via Workload Identity
+# Bind GKE Service Account (project/backup-sa & production/backup-sa) to GCP Service Account via Workload Identity
 resource "google_service_account_iam_member" "workload_identity_binding" {
   service_account_id = google_service_account.storage_sa.name
   role               = "roles/iam.workloadIdentityUser"
   member             = "serviceAccount:${var.project_id}.svc.id.goog[project/backup-sa]"
+}
+
+resource "google_service_account_iam_member" "workload_identity_binding_prod" {
+  service_account_id = google_service_account.storage_sa.name
+  role               = "roles/iam.workloadIdentityUser"
+  member             = "serviceAccount:${var.project_id}.svc.id.goog[production/backup-sa]"
 }
