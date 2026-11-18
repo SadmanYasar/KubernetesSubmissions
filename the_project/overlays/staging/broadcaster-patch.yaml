@@ -3,6 +3,9 @@ kind: Deployment
 metadata:
   name: broadcaster-dep
 spec:
+  selector:
+    matchLabels:
+      app: broadcaster
   template:
     spec:
       containers:
