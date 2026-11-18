@@ -8,8 +8,6 @@ resources:
   - manifests/configmap.yaml
   - manifests/deployment.yaml
   - manifests/service.yaml
-  - manifests/gateway.yaml
-  - manifests/route.yaml
 
 images:
   - name: sadmanyasar17/log-output-reader
