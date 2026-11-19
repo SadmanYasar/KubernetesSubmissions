@@ -1,4 +1,4 @@
-// Multi-environment GitOps (Staging & Production) - Exercise 4.9
+// Multi-repository GitOps - Exercise 4.10
 package main
 
 import (

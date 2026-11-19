@@ -161,6 +161,36 @@ The application setup is extended to support two isolated environments: **stagin
   - Updates `the_project/overlays/prod/kustomization.yaml`.
   - Commits to `main` -> ArgoCD automatically synchronizes `production`.
 
+---
+
+## Exercise 4.10: The Project, the Grande Finale (Decoupled Repositories)
+
+The setup has been finalized to use **two completely separate repositories** for the application code and the cluster configurations, achieving true production-grade GitOps separation of concerns.
+
+### 1. Repository Decoupling
+- **Application Code Repository**: [`SadmanYasar/KubernetesSubmissions`](https://github.com/SadmanYasar/KubernetesSubmissions)
+  - Contains all application source code (Go backend, Rust broadcaster, frontend, tests), Dockerfiles, and GitHub Actions CI pipelines.
+- **Configuration Repository**: [**`SadmanYasar/the-project-gitops-config`**](https://github.com/SadmanYasar/the-project-gitops-config) (Private)
+  - Single source of truth for all Kubernetes configurations (`base/`, `overlays/staging/`, `overlays/prod/`).
+  - Completely decoupled from application code commits and developers' direct push access.
+
+### 2. Cross-Repository CI/CD Pipeline
+- **Authentication**: A secure SSH Deploy Key (`CONFIG_REPO_DEPLOY_KEY`) allows the GitHub Actions workflows in `KubernetesSubmissions` to clone, edit, and push updated image tags to the private `the-project-gitops-config` repository.
+- **Staging Rollout** ([`.github/workflows/the-project-staging.yaml`](../.github/workflows/the-project-staging.yaml)):
+  - Push to `main` in the code repo triggers building `the-project:staging-$GITHUB_SHA` and `broadcaster:2.0`.
+  - Checks out `SadmanYasar/the-project-gitops-config`, runs `kustomize edit set image`, and commits directly to the config repo.
+  - Zero self-committing loop issues on the code repo.
+- **Production Rollout** ([`.github/workflows/the-project-production.yaml`](../.github/workflows/the-project-production.yaml)):
+  - Push of a git release tag (e.g. `4.10`) triggers building `the-project:$TAG`.
+  - Checks out `SadmanYasar/the-project-gitops-config`, runs `kustomize edit set image`, and commits to the config repo.
+
+### 3. ArgoCD Deployment
+- ArgoCD monitors **only** the private configuration repository:
+  - `the-project-staging`: Watches `git@github.com:SadmanYasar/the-project-gitops-config.git` path `overlays/staging`.
+  - `the-project-production`: Watches `git@github.com:SadmanYasar/the-project-gitops-config.git` path `overlays/prod`.
+- Access is authenticated via an ArgoCD Kubernetes Secret with label `argocd.argoproj.io/secret-type: repository`.
+
+
 
 
 

@@ -6,8 +6,8 @@ metadata:
 spec:
   project: default
   source:
-    repoURL: https://github.com/SadmanYasar/KubernetesSubmissions.git
-    path: the_project/overlays/staging
+    repoURL: git@github.com:SadmanYasar/the-project-gitops-config.git
+    path: overlays/staging
     targetRevision: HEAD
   destination:
     server: https://kubernetes.default.svc
@@ -27,8 +27,8 @@ metadata:
 spec:
   project: default
   source:
-    repoURL: https://github.com/SadmanYasar/KubernetesSubmissions.git
-    path: the_project/overlays/prod
+    repoURL: git@github.com:SadmanYasar/the-project-gitops-config.git
+    path: overlays/prod
     targetRevision: HEAD
   destination:
     server: https://kubernetes.default.svc

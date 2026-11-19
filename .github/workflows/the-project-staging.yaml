@@ -6,7 +6,6 @@ on:
       - main
     paths:
       - 'the_project/**'
-      - '!the_project/overlays/**'
       - '!the_project/*.md'
       - '!the_project/*.png'
 
@@ -25,7 +24,7 @@ jobs:
     name: Build, Publish and Deploy to Staging
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
+      - name: Checkout Code Repository
         uses: actions/checkout@v4
 
       - name: Authenticate to Google Cloud
@@ -55,16 +54,26 @@ jobs:
           docker build --tag $REGISTRY/$PROJECT_ID/$REPOSITORY/broadcaster:2.0 .
           docker push $REGISTRY/$PROJECT_ID/$REPOSITORY/broadcaster:2.0
 
+      - name: Checkout Config Repository
+        uses: actions/checkout@v4
+        with:
+          repository: SadmanYasar/the-project-gitops-config
+          ssh-key: ${{ secrets.CONFIG_REPO_DEPLOY_KEY }}
+          path: config-repo
+
       - name: Set up Kustomize
         uses: imranismail/setup-kustomize@v3
 
       - name: Update staging kustomization.yaml
-        working-directory: the_project/overlays/staging
+        working-directory: config-repo/overlays/staging
         run: |-
           kustomize edit set image PROJECT/IMAGE=$IMAGE_TAG
 
-      - name: Commit updated staging kustomization.yaml to GitHub
-        uses: EndBug/add-and-commit@v9
-        with:
-          add: 'the_project/overlays/staging/kustomization.yaml'
-          message: 'chore(gitops): deploy the-project to staging ${{ github.sha }}'
+      - name: Commit and Push to Config Repository
+        working-directory: config-repo
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add overlays/staging/kustomization.yaml
+          git commit -m "chore(gitops): deploy the-project to staging $GITHUB_SHA" || echo "No changes to commit"
+          git push origin main
