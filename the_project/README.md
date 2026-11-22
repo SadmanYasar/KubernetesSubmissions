@@ -136,7 +136,7 @@ The application setup is extended to support two isolated environments: **stagin
 ### 1. Environment Isolation & Namespaces
 - **Staging** runs in namespace `staging`.
 - **Production** runs in namespace `production`.
-- Declarative ArgoCD Applications are defined in [`the_project/argocd/applications.yaml`](argocd/applications.yaml):
+- Declarative ArgoCD Applications are defined in [`argocd/applications.yaml`](https://github.com/SadmanYasar/the-project-gitops-config/blob/main/argocd/applications.yaml) in the configuration repository:
   - `the-project-staging`: Targets path `the_project/overlays/staging` in namespace `staging`.
   - `the-project-production`: Targets path `the_project/overlays/prod` in namespace `production`.
 
@@ -171,7 +171,7 @@ The setup has been finalized to use **two completely separate repositories** for
 - **Application Code Repository**: [`SadmanYasar/KubernetesSubmissions`](https://github.com/SadmanYasar/KubernetesSubmissions)
   - Contains all application source code (Go backend, Rust broadcaster, frontend, tests), Dockerfiles, and application CI workflows.
 - **Configuration & Infrastructure Repository**: [**`SadmanYasar/the-project-gitops-config`**](https://github.com/SadmanYasar/the-project-gitops-config) (Private)
-  - Single source of truth for both **Terraform cloud infrastructure** (`terraform/`) and **Kubernetes configurations** (`base/`, `overlays/staging/`, `overlays/prod/`, `argocd/`).
+  - Single source of truth for both **Terraform cloud infrastructure** (`terraform/`) and **Kubernetes configurations** (`base/`, `overlays/staging/`, `overlays/prod/`, `argocd/`, `monitoring/`).
   - Completely decoupled from application code commits and developers' direct push access.
 
 ### 2. Infrastructure as Code (Terraform CI/CD)
