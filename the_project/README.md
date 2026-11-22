@@ -169,10 +169,17 @@ The setup has been finalized to use **two completely separate repositories** for
 
 ### 1. Repository Decoupling
 - **Application Code Repository**: [`SadmanYasar/KubernetesSubmissions`](https://github.com/SadmanYasar/KubernetesSubmissions)
-  - Contains all application source code (Go backend, Rust broadcaster, frontend, tests), Dockerfiles, and GitHub Actions CI pipelines.
-- **Configuration Repository**: [**`SadmanYasar/the-project-gitops-config`**](https://github.com/SadmanYasar/the-project-gitops-config) (Private)
-  - Single source of truth for all Kubernetes configurations (`base/`, `overlays/staging/`, `overlays/prod/`).
+  - Contains all application source code (Go backend, Rust broadcaster, frontend, tests), Dockerfiles, and application CI workflows.
+- **Configuration & Infrastructure Repository**: [**`SadmanYasar/the-project-gitops-config`**](https://github.com/SadmanYasar/the-project-gitops-config) (Private)
+  - Single source of truth for both **Terraform cloud infrastructure** (`terraform/`) and **Kubernetes configurations** (`base/`, `overlays/staging/`, `overlays/prod/`, `argocd/`).
   - Completely decoupled from application code commits and developers' direct push access.
+
+### 2. Infrastructure as Code (Terraform CI/CD)
+- **Remote State**: Stored in Google Cloud Storage (`gs://dwk-tfstate-513220`) with object versioning enabled so state is shared across team members and CI.
+- **Automated Pipeline** (`the-project-gitops-config/.github/workflows/terraform.yaml`):
+  - **Pull Requests** touching `terraform/**`: Automatically runs `terraform fmt -check`, `terraform validate`, and `terraform plan`, posting the diff as a PR comment for review.
+  - **Merge to `main`**: Automatically runs `terraform apply -auto-approve` using GCP Workload Identity Federation.
+  - **Cluster Scaling**: Node pool scaling (`enable_autoscaling`, `node_count`, `min_node_count`, `max_node_count`) is parameterized in `variables.tf` so starting/stopping the cluster is handled declaratively via PRs.
 
 ### 2. Cross-Repository CI/CD Pipeline
 - **Authentication**: A secure SSH Deploy Key (`CONFIG_REPO_DEPLOY_KEY`) allows the GitHub Actions workflows in `KubernetesSubmissions` to clone, edit, and push updated image tags to the private `the-project-gitops-config` repository.
