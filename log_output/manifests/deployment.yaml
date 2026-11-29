@@ -2,7 +2,6 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: hashgenerator-dep
-  namespace: exercises
 spec:
   replicas: 1
   selector:
@@ -24,8 +23,8 @@ spec:
                 path: information.txt
       containers:
         - name: writer
-          image: sadmanyasar17/log-output-writer:v1
-          imagePullPolicy: IfNotPresent
+          image: log-output-writer:5.3
+          imagePullPolicy: Never
           resources:
             requests:
               memory: "32Mi"
@@ -37,8 +36,8 @@ spec:
             - name: shared-logs
               mountPath: /usr/src/app/shared
         - name: reader
-          image: sadmanyasar17/log-output-reader:v2
-          imagePullPolicy: IfNotPresent
+          image: log-output-reader:5.3
+          imagePullPolicy: Never
           ports:
             - containerPort: 3000
               name: http
@@ -47,6 +46,8 @@ spec:
               value: "3000"
             - name: PING_PONG_URL
               value: "http://ping-pong-svc:80/pings"
+            - name: GREETER_URL
+              value: "http://greeter-svc:80"
             - name: MESSAGE
               valueFrom:
                 configMapKeyRef:
@@ -59,12 +60,6 @@ spec:
             limits:
               memory: "64Mi"
               cpu: "100m"
-          readinessProbe:
-            httpGet:
-              path: /healthz
-              port: 3000
-            initialDelaySeconds: 5
-            periodSeconds: 5
           volumeMounts:
             - name: shared-logs
               mountPath: /usr/src/app/shared

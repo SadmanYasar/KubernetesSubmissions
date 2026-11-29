@@ -12,3 +12,15 @@ The Log Output application is deployed and managed via GitOps using **ArgoCD**.
 
 ### ArgoCD Application:
 ![ArgoCD Application](argocd-log-output.png)
+
+---
+
+## Exercise 5.3: Log App, the Service Mesh Edition
+
+Extended the Log Output application to call a new FastAPI `greeter` service (`../greeter/`) over Istio Ambient Mode, with L7 traffic splitting via a Waypoint Proxy and Gateway API `HTTPRoute`:
+
+- **`greeter-svc`** (`ClusterIP`): Parent service called by `log-output` (`GREETER_URL=http://greeter-svc:80`).
+- **`greeter-route`** (`HTTPRoute` with `parentRefs` targeting `greeter-svc`): Splits traffic **75%** to `greeter-svc-v1` (`Hello from version 1`) and **25%** to `greeter-svc-v2` (`Hello from version 2`).
+
+### Kiali Traffic Graph
+![Kiali Greeter Traffic Split](kiali-greeter-split.png)
