@@ -60,7 +60,7 @@
 
 ### Chapter 6
 
-- [5.1.](https://github.com/SadmanYasar/KubernetesSubmissions/tree/5.1/the_project)
+- [5.1.](https://github.com/SadmanYasar/KubernetesSubmissions/tree/5.1/dummysite-operator)
 - [5.2.](https://github.com/SadmanYasar/KubernetesSubmissions/tree/5.2/the_project)
 - [5.3.](https://github.com/SadmanYasar/KubernetesSubmissions/tree/5.3/the_project)
 - [5.4.](https://github.com/SadmanYasar/KubernetesSubmissions/tree/5.4/the_project)
