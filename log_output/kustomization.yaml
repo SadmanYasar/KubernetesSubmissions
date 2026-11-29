@@ -12,4 +12,4 @@ resources:
 images:
 - name: sadmanyasar17/log-output-reader
   newName: asia-south1-docker.pkg.dev/dwk-gke-513220/my-artifact/log-output-reader
-  newTag: a2f56bcccb6c42c78b1914db17e3ff631b01184d
+  newTag: 90aab7c05d47b9cad556d7c40645fa8fbe854ffe
