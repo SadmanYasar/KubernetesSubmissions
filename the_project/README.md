@@ -197,6 +197,42 @@ The setup has been finalized to use **two completely separate repositories** for
   - `the-project-production`: Watches `git@github.com:SadmanYasar/the-project-gitops-config.git` path `overlays/prod`.
 - Access is authenticated via an ArgoCD Kubernetes Secret with label `argocd.argoproj.io/secret-type: repository`.
 
+---
+
+## Exercise 5.2: Getting Started with Istio Service Mesh (Ambient Mode)
+
+Istio was installed in **Ambient Mode** on a local `k3d` cluster (`v1.33.1-k3s1`, Traefik disabled) with Kubernetes Gateway API CRDs, Prometheus (`monitoring` namespace), Grafana, and Kiali.
+
+### Commands Used
+1. **Create `k3d` cluster & install Istio Ambient Mode:**
+   ```bash
+   k3d cluster create istio-cluster \
+     --image rancher/k3s:v1.33.1-k3s1 \
+     --api-port 6550 \
+     -p '9080:80@loadbalancer' \
+     -p '9443:443@loadbalancer' \
+     --agents 2 \
+     --k3s-arg '--disable=traefik@server:*'
+
+   istioctl install --set profile=ambient --set values.global.platform=k3d --skip-confirmation
+   ```
+2. **Deploy Bookinfo, Gateway API, and enable Ambient Mode:**
+   ```bash
+   kubectl apply -f samples/bookinfo/platform/kube/bookinfo.yaml
+   kubectl apply -f samples/bookinfo/platform/kube/bookinfo-versions.yaml
+   kubectl apply -f samples/bookinfo/gateway-api/bookinfo-gateway.yaml
+   kubectl label namespace default istio.io/dataplane-mode=ambient
+   ```
+3. **Install Prometheus, Kiali (configured with `http://prom-prometheus-server.monitoring:80`), and Grafana:**
+   ```bash
+   helm install prom prometheus-community/prometheus -n monitoring --create-namespace
+   kubectl apply -f samples/addons/kiali.yaml
+   kubectl apply -f samples/addons/grafana.yaml
+   ```
+
+### Kiali Overview (Ambient Mode)
+![Kiali Ambient Mode Overview](kiali-ambient.png)
+
 
 
 
