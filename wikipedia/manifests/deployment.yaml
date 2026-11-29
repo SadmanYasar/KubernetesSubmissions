@@ -1,0 +1,75 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: wikipedia-dep
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: wikipedia
+  template:
+    metadata:
+      labels:
+        app: wikipedia
+    spec:
+      volumes:
+        - name: www-data
+          emptyDir: {}
+      initContainers:
+        - name: init-fetch
+          image: curlimages/curl:latest
+          command:
+            - sh
+            - -c
+            - |
+              curl -sL -A "dwk-wikipedia-exercise/1.0" "https://en.wikipedia.org/wiki/Kubernetes" -o /html/index.html.tmp && \
+              mv /html/index.html.tmp /html/index.html
+          resources:
+            requests:
+              cpu: "20m"
+              memory: "32Mi"
+            limits:
+              cpu: "100m"
+              memory: "64Mi"
+          volumeMounts:
+            - name: www-data
+              mountPath: /html
+      containers:
+        - name: nginx
+          image: nginx:alpine
+          ports:
+            - containerPort: 80
+          resources:
+            requests:
+              cpu: "20m"
+              memory: "32Mi"
+            limits:
+              cpu: "100m"
+              memory: "64Mi"
+          volumeMounts:
+            - name: www-data
+              mountPath: /usr/share/nginx/html
+        - name: sidecar-random
+          image: curlimages/curl:latest
+          command:
+            - sh
+            - -c
+            - |
+              while true; do
+                SLEEP_SEC=$(( 300 + RANDOM % 601 ))
+                echo "Sleeping ${SLEEP_SEC}s before fetching random Wikipedia page..."
+                sleep "$SLEEP_SEC"
+                curl -sL -A "dwk-wikipedia-exercise/1.0" "https://en.wikipedia.org/wiki/Special:Random" -o /html/index.html.tmp && \
+                mv /html/index.html.tmp /html/index.html && \
+                echo "Updated index.html with random Wikipedia page"
+              done
+          resources:
+            requests:
+              cpu: "20m"
+              memory: "32Mi"
+            limits:
+              cpu: "100m"
+              memory: "64Mi"
+          volumeMounts:
+            - name: www-data
+              mountPath: /html
