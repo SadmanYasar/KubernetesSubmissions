@@ -62,7 +62,7 @@
 
 - [5.1.](https://github.com/SadmanYasar/KubernetesSubmissions/tree/5.1/dummysite-operator)
 - [5.2.](https://github.com/SadmanYasar/KubernetesSubmissions/tree/5.2/the_project)
-- [5.3.](https://github.com/SadmanYasar/KubernetesSubmissions/tree/5.3/log_output)
+- [5.3.](https://github.com/SadmanYasar/KubernetesSubmissions/tree/5.3/greeter)
 - [5.4.](https://github.com/SadmanYasar/KubernetesSubmissions/tree/5.4/the_project)
 - [5.5.](https://github.com/SadmanYasar/KubernetesSubmissions/tree/5.5/the_project)
 - [5.6.](https://github.com/SadmanYasar/KubernetesSubmissions/tree/5.6/the_project)
