@@ -45,7 +45,7 @@ spec:
             - name: PORT
               value: "3000"
             - name: PING_PONG_URL
-              value: "http://ping-pong-svc:80/pings"
+              value: "http://ping-pong.default.svc.cluster.local/pings"
             - name: GREETER_URL
               value: "http://greeter-svc:80"
             - name: MESSAGE

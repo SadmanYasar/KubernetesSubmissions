@@ -66,6 +66,6 @@
 - [5.4.](https://github.com/SadmanYasar/KubernetesSubmissions/tree/5.4/wikipedia)
 - [5.5.](https://github.com/SadmanYasar/KubernetesSubmissions/tree/5.5/the_project)
 - [5.6.](https://github.com/SadmanYasar/KubernetesSubmissions/tree/5.6/knative)
-- [5.7.](https://github.com/SadmanYasar/KubernetesSubmissions/tree/5.7/the_project)
+- [5.7.](https://github.com/SadmanYasar/KubernetesSubmissions/tree/5.7/ping_pong)
 - [5.8.](https://github.com/SadmanYasar/KubernetesSubmissions/tree/5.8/the_project)
 - [5.9.](https://github.com/SadmanYasar/KubernetesSubmissions/tree/5.9/the_project)
