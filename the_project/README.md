@@ -233,6 +233,27 @@ Istio was installed in **Ambient Mode** on a local `k3d` cluster (`v1.33.1-k3s1`
 ### Kiali Overview (Ambient Mode)
 ![Kiali Ambient Mode Overview](kiali-ambient.png)
 
+---
+
+## Exercise 5.8: CNCF Landscape
+
+![CNCF Landscape](cncf-landscape.jpg)
+
+**Directly Used (Red):**
+* **Kubernetes:** Container orchestration across all parts.
+* **Helm:** Installed Prometheus, Grafana, Loki, and NATS.
+* **Argo (ArgoCD & Argo Rollouts):** GitOps delivery and canary rollouts in Part 4.
+* **Flux:** GitOps continuous delivery.
+* **GitHub Actions:** Automated CI/CD builds and GitOps commits.
+* **NATS:** Messaging between Todo Backend and Broadcaster in Part 4.
+* **Knative:** Serverless Serving (`hello` and `ping-pong`) in Part 5.
+* **Istio & Kiali:** Ambient service mesh and traffic visualization in Part 5.
+* **Prometheus:** Cluster and mesh metrics in Parts 4–5.
+
+**Indirectly Used (Blue):**
+* **etcd:** Kubernetes' underlying key-value state store.
+* **containerd:** Container runtime used by K3s and GKE.
+
 
 
 
